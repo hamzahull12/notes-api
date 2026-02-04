@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import { NotesService } from './notes.service';
@@ -14,6 +15,7 @@ import { JoiValidationPipe } from 'src/common/pipes/joi-validation.pipe';
 import { notesSchema, updateNoteSchema } from './validation/notes.schema';
 import { CreateNotePayload } from './dto/create-note.payload';
 import { UpdateNotePayload } from './dto/update-note.payload';
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 
 @Controller('notes')
 export class NotesController {
@@ -21,6 +23,7 @@ export class NotesController {
 
   @Post()
   @HttpCode(201)
+  @UseGuards(JwtAuthGuard)
   @UsePipes(new JoiValidationPipe(notesSchema))
   async postNote(@Body() payload: CreateNotePayload) {
     const result = await this.notesService.addNote(payload);
@@ -34,6 +37,7 @@ export class NotesController {
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard)
   async getAllNotes() {
     const notes = await this.notesService.getNotes();
     return {
@@ -45,6 +49,7 @@ export class NotesController {
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthGuard)
   async getNoteById(@Param('id') id: string) {
     const note = await this.notesService.getNotesById(id);
     return {
@@ -56,6 +61,7 @@ export class NotesController {
   }
 
   @Put(':id')
+  @UseGuards(JwtAuthGuard)
   async putNoteById(
     @Param('id') id: string,
     @Body(
@@ -66,15 +72,15 @@ export class NotesController {
     )
     payload: UpdateNotePayload,
   ) {
-    const note = await this.notesService.editNoteById(id, payload);
+    await this.notesService.editNoteById(id, payload);
     return {
       status: 'success',
       message: 'Catatan berhasil diperbarui',
-      data: { note },
     };
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard)
   async deleteNoteById(@Param('id') id: string) {
     await this.notesService.deleteNoteById(id);
     return {

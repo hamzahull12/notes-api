@@ -1,9 +1,11 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { DATABASE_POOL } from 'src/database/database.module';
 import { CreateNotePayload } from './dto/create-note.payload';
 import { nanoid } from 'nanoid';
 import { UpdateNotePayload } from './dto/update-note.payload';
+import { InvariantError } from 'src/common/exceptions/InvariantError';
+import { NotFoundError } from 'src/common/exceptions/NotFoundError';
 
 type InsertNoteResult = {
   id: string;
@@ -32,6 +34,9 @@ export class NotesService {
       ],
     };
     const result = await this.pool.query<InsertNoteResult>(query);
+    if (!result.rows[0].id) {
+      throw new InvariantError('Catatan gagal ditambahkan');
+    }
     return result.rows[0].id;
   }
 
@@ -47,14 +52,8 @@ export class NotesService {
     };
 
     const result = await this.pool.query(query);
-    if (result.rows.length === 0) {
-      throw new HttpException(
-        {
-          status: 'fail',
-          message: 'Catatan tidak ditemukan',
-        },
-        HttpStatus.NOT_FOUND,
-      );
+    if (!result.rowCount) {
+      throw new NotFoundError('Catatan tidak ditemukan');
     }
     return result.rows[0];
   }
@@ -68,8 +67,7 @@ export class NotesService {
       values: [title, body, tags, timestamp, id],
     };
 
-    const result = await this.pool.query(query);
-    return result.rows[0];
+    await this.pool.query(query);
   }
 
   async deleteNoteById(id: string) {
@@ -80,13 +78,7 @@ export class NotesService {
 
     const result = await this.pool.query(query);
     if (result.rows.length === 0) {
-      throw new HttpException(
-        {
-          status: 'fail',
-          message: 'Catatan tidak ditemukan',
-        },
-        HttpStatus.NOT_FOUND,
-      );
+      throw new NotFoundError('Catatan gagal dihapus. Id tidak ditemukan');
     }
     return result.rows[0];
   }
